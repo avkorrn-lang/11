@@ -44,14 +44,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: F7-portable-win64
-          path: Генератор_Ф7_v2.2_portable.zip
+          path: F7_v2.2_portable.zip
+      - name: Убрать старое (искажённое) имя архива из релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: gh release delete-asset v2.2.0 '_.7_v2.2_portable.zip' --yes || true
       - name: Релиз
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.2.0
           name: 'Генератор Ф7 v2.2 — портативная версия (Windows)'
           body: 'Распаковать в любую папку и запустить Генератор_Ф7.exe — Python и библиотеки не нужны. Профили редакций (profiles/*.json) лежат рядом с exe и правятся без пересборки программы.'
-          files: Генератор_Ф7_v2.2_portable.zip
+          files: F7_v2.2_portable.zip
       - name: Лог ошибки (в issue)
         if: failure()
         env:

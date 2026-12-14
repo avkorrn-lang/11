@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Собрать portable-архив из dist/Генератор_Ф7.
 
-Итог: Генератор_Ф7_v2.2_portable.zip (внутри одна папка Генератор_Ф7).
+Итог: F7_v2.2_portable.zip (внутри одна папка Генератор_Ф7).
 Имена внутри архива — с прямыми слэшами (стандарт zip, UTF-8),
 поэтому архив корректно распаковывается и Windows, и 7-Zip.
 Запуск из корня: python tools/make_zip.py
@@ -14,7 +14,8 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DIST = os.path.join(ROOT, 'dist', 'Генератор_Ф7')
-OUT = os.path.join(ROOT, 'Генератор_Ф7_v2.2_portable.zip')
+# ASCII-имя: GitHub не искажает имя вложения релиза
+OUT = os.path.join(ROOT, 'F7_v2.2_portable.zip')
 
 REQUIRED = (
     'Генератор_Ф7/profiles/Ф7-2026.json',
