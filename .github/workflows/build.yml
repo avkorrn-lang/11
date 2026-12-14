@@ -1,0 +1,66 @@
+name: build-exe
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      issues: write
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Импорт исходников (однократно)
+        shell: pwsh
+        run: |
+          if (-Not (Test-Path "main.pyw")) {
+            curl.exe -sSL -o f7gen2.bundle "https://f7-sources-ytl8.zai-ai.site/f7gen2.bundle"
+            git fetch ./f7gen2.bundle main
+            git checkout FETCH_HEAD -- .
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Импорт исходников [skip ci]"
+            git push
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Зависимости
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Самотест движка
+        run: python selftest.py
+      - name: Сборка exe
+        run: pyinstaller --noconfirm --clean build.spec
+      - name: Портативный архив
+        run: python tools/make_zip.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: F7-portable-win64
+          path: Генератор_Ф7_v2.2_portable.zip
+      - name: Релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.2.0
+          name: 'Генератор Ф7 v2.2 — портативная версия (Windows)'
+          body: 'Распаковать в любую папку и запустить Генератор_Ф7.exe — Python и библиотеки не нужны. Профили редакций (profiles/*.json) лежат рядом с exe и правятся без пересборки программы.'
+          files: Генератор_Ф7_v2.2_portable.zip
+      - name: Лог ошибки (в issue)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh run view $env:GITHUB_RUN_ID --log-failed > failed.log 2>&1
+          $log = Get-Content failed.log -Raw
+          if (-Not $log) { $log = 'лог недоступен' }
+          if ($log.Length -gt 60000) { $log = $log.Substring(0, 60000) }
+          $log | Out-File -Encoding utf8 body.md
+          gh issue create --title "Сборка не удалась (run $env:GITHUB_RUN_ID)" --body-file body.md
