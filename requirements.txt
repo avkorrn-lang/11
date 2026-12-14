@@ -1,0 +1,5 @@
+pandas>=2.0,<3
+openpyxl>=3.1
+xlrd>=2.0,<3
+# xlwt нужен только для selftest (сценарий F создаёт тестовые .xls)
+xlwt>=1.3.0
