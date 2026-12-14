@@ -111,10 +111,12 @@ def make_workbook(t2200, t2100, d2120, shift=False, d2000=(0, 0)):
     ws0.append(['Форма №7, лист 2000'])
     ws0.append([])
     ws0.append([])
-    ws0.append(['1', '2', '3', '4'])
+    ws0.append(['1', '2', '3', '4', '5'])
+    # реальная раскладка листа 2000 (из проверенного старого конфига):
+    # название разорвано на две строки, пол в B, номер в C, значение в E (инд. 4)
     d2000_m, d2000_f = d2000
-    ws0.append([TOTAL, '01', 'C00-96', d2000_m])
-    ws0.append([TOTAL, '02', 'C00-96', d2000_f])
+    ws0.append(['Злокачественные', 'М', '01', None, d2000_m])
+    ws0.append(['новообразования -всего', 'Ж', '02', None, d2000_f])
     ws2 = wb.create_sheet('2200')
     ws2.append(['Форма №7, лист 2200'])
     ws2.append([])
@@ -453,6 +455,47 @@ def scenario_converter(profile):
               '(%s...)' % str(e)[:60])
 
 
+def check_zno_totals(profile):
+    """«ЗНО всего»: прямая сверка отчёта с мок-данными листа 2000.
+
+    Авроверка (сценарий B) собирает эталон теми же ключами профиля, что и
+    отчёт, поэтому при неверных ключах строк она сравнивает ноль с нулём
+    и молча проходит. Здесь каждая строка сверяется напрямую с суммой
+    мок-данных d2000 — защита от «тихих нулей».
+    """
+    rep = profile['отчёты']['зно']
+    fname = rep['файл'].replace('{месяц}', str(MONTH)).replace(
+        '{год}', str(YEAR))
+    ws = openpyxl.load_workbook(os.path.join(NEW_OUT, fname))[rep['лист']]
+    got = {}
+    for row in ws.iter_rows(values_only=True):
+        name = str(row[0]).strip() if row and row[0] is not None else ''
+        if name and name != 'МО':
+            got[name] = row[1]
+    f2d = rep['районы']['соответствие_файлов']
+    bad, checked = [], 0
+    for mo, data in MO_DATA.items():
+        district = f2d.get(mo, mo)
+        if district not in rep['районы']['порядок']:
+            continue  # городские поликлиники — не строки этого отчёта
+        expect = sum(data['d2000'])
+        checked += 1
+        if got.get(district) != expect:
+            bad.append('%s: в отчёте %s, в исходниках %d'
+                       % (district, got.get(district), expect))
+    obl = sum(sum(MO_DATA[mo]['d2000']) for mo in DISTRICT_FILES_FOR_SUM)
+    if got.get('Пензенская область') != obl:
+        bad.append('Пензенская область: в отчёте %s, в исходниках %d'
+                   % (got.get('Пензенская область'), obl))
+    if bad:
+        print('  [FAIL] зно: отчёт не совпал с данными листа 2000:')
+        for b in bad:
+            print('     -', b)
+        raise SystemExit('ZNO TOTALS FAILED')
+    print('  [OK] зно: %d районов и область совпали с исходным листом 2000 '
+          '(тихие нули исключены)' % checked)
+
+
 def main():
     from core.profile import load_profile
     from core import pipeline
@@ -514,6 +557,9 @@ def main():
         raise SystemExit('IDENTITY FAILED')
     if not OLD_PROGRAM_PRESENT:
         print('  (сравнение со старой программой пропущено — её нет рядом)')
+
+    print('=== A+. «ЗНО всего»: прямая сверка с исходниками (тихие нули) ===')
+    check_zno_totals(profile)
 
     print('=== B. autoverification of clean reports ===')
     for rk in list(OLD_MODULES) + NEW_REPORTS:
