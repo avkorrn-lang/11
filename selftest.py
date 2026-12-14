@@ -43,16 +43,16 @@ import openpyxl
 
 # ================= synthetic sources (same as the old e2e test) =================
 MO_DATA = {
-    'Башмаковский':      {'t2200': [100, 10, 50, 20, 15, 10], 't2100': [80, 3, 200, 90], 'd2120': 2},
-    'Бековский':         {'t2200': [90, 9, 40, 18, 14, 8],   't2100': [70, 2, 180, 80], 'd2120': 1},
-    'Кузнецкий_г_кузнецк': {'t2200': [80, 8, 35, 16, 12, 7],  't2100': [60, 1, 160, 70], 'd2120': 1},
-    'Нижнеломовский':    {'t2200': [60, 6, 30, 12, 9, 5],    't2100': [50, 1, 130, 60], 'd2120': 0},
-    'Мсч_59':            {'t2200': [50, 5, 25, 10, 8, 4],    't2100': [40, 0, 110, 55], 'd2120': 0},
-    'Городская_поликлиника':         {'t2200': [300, 30, 150, 60, 45, 25], 't2100': [250, 5, 600, 300], 'd2120': 3},
-    'Городская_детская_поликлиника': {'t2200': [200, 20, 100, 40, 30, 15], 't2100': [150, 2, 400, 200], 'd2120': 1},
-    'Пенза':             {'t2200': [500, 50, 250, 100, 75, 40], 't2100': [400, 6, 1000, 500], 'd2120': 4},
-    'Поликлиника_1':     {'t2200': [110, 11, 55, 22, 16, 9],  't2100': [90, 1, 220, 110], 'd2120': 1},
-    'Поликлиника_2':     {'t2200': [120, 12, 60, 24, 18, 10],  't2100': [95, 1, 240, 120], 'd2120': 1},
+    'Башмаковский':      {'t2200': [100, 10, 50, 20, 15, 10], 't2100': [80, 3, 200, 90], 'd2120': 2, 'd2000': [55, 45]},
+    'Бековский':         {'t2200': [90, 9, 40, 18, 14, 8],   't2100': [70, 2, 180, 80], 'd2120': 1, 'd2000': [50, 40]},
+    'Кузнецкий_г_кузнецк': {'t2200': [80, 8, 35, 16, 12, 7],  't2100': [60, 1, 160, 70], 'd2120': 1, 'd2000': [45, 35]},
+    'Нижнеломовский':    {'t2200': [60, 6, 30, 12, 9, 5],    't2100': [50, 1, 130, 60], 'd2120': 0, 'd2000': [35, 25]},
+    'Мсч_59':            {'t2200': [50, 5, 25, 10, 8, 4],    't2100': [40, 0, 110, 55], 'd2120': 0, 'd2000': [30, 20]},
+    'Городская_поликлиника':         {'t2200': [300, 30, 150, 60, 45, 25], 't2100': [250, 5, 600, 300], 'd2120': 3, 'd2000': [170, 130]},
+    'Городская_детская_поликлиника': {'t2200': [200, 20, 100, 40, 30, 15], 't2100': [150, 2, 400, 200], 'd2120': 1, 'd2000': [110, 90]},
+    'Пенза':             {'t2200': [500, 50, 250, 100, 75, 40], 't2100': [400, 6, 1000, 500], 'd2120': 4, 'd2000': [280, 220]},
+    'Поликлиника_1':     {'t2200': [110, 11, 55, 22, 16, 9],  't2100': [90, 1, 220, 110], 'd2120': 1, 'd2000': [60, 50]},
+    'Поликлиника_2':     {'t2200': [120, 12, 60, 24, 18, 10],  't2100': [95, 1, 240, 120], 'd2120': 1, 'd2000': [70, 50]},
 }
 DISTRICT_FILES_FOR_SUM = ['Башмаковский', 'Бековский', 'Кузнецкий_г_кузнецк',
                           'Нижнеломовский', 'Мсч_59', 'Пенза']
@@ -88,7 +88,7 @@ VISUAL_ROWS = [
 ]
 
 
-def make_workbook(t2200, t2100, d2120, shift=False):
+def make_workbook(t2200, t2100, d2120, shift=False, d2000=(0, 0)):
     """shift=True -> a '2027 form': the totals row of sheet 2200 is
     shifted right by one column (an extra empty column D)."""
     wb = openpyxl.Workbook()
@@ -107,6 +107,14 @@ def make_workbook(t2200, t2100, d2120, shift=False):
     ws.append(['ЗНО из них доп. строка', '36', 'C00-96', None, 7, None, 0, 1, 0, None])
     for num, name, code, vd, vj, ve, vg in CODE_ROWS:
         ws.append([name, num, code, None, ve, None, vg, None, None, None])
+    ws0 = wb.create_sheet('2000')
+    ws0.append(['Форма №7, лист 2000'])
+    ws0.append([])
+    ws0.append([])
+    ws0.append(['1', '2', '3', '4'])
+    d2000_m, d2000_f = d2000
+    ws0.append([TOTAL, '01', 'C00-96', d2000_m])
+    ws0.append([TOTAL, '02', 'C00-96', d2000_f])
     ws2 = wb.create_sheet('2200')
     ws2.append(['Форма №7, лист 2200'])
     ws2.append([])
@@ -146,11 +154,13 @@ def build_sources():
     t2200 = [s('t2200', i) for i in range(6)]
     t2100 = [s('t2100', i) for i in range(4)]
     d2120 = sum(MO_DATA[mo]['d2120'] for mo in DISTRICT_FILES_FOR_SUM)
-    make_workbook(t2200, t2100, d2120).save(
+    d2000 = [sum(MO_DATA[mo]['d2000'][i] for mo in DISTRICT_FILES_FOR_SUM)
+             for i in range(2)]
+    make_workbook(t2200, t2100, d2120, d2000=d2000).save(
         os.path.join(SRC_CURRENT, 'Пензенская_область.xlsx'))
-    make_workbook(t2200, t2100, d2120).save(
+    make_workbook(t2200, t2100, d2120, d2000=d2000).save(
         os.path.join(SRC_YEARLY, 'Пензенская_область.xlsx'))
-    make_workbook(t2200, t2100, d2120, shift=True).save(
+    make_workbook(t2200, t2100, d2120, shift=True, d2000=d2000).save(
         os.path.join(SRC_SHIFT, 'Пензенская_область.xlsx'))
     print('sources: %d files x 3 folders' % (len(MO_DATA) + 1))
 
@@ -275,6 +285,9 @@ OLD_MODULES = {
     'онко': ('report_onko.py', 'Онкозапущенность*'),
     'заболеваемость': ('report_zabolevaemost.py', 'Заболеваемость за*'),
 }
+
+# отчёты, добавленные в движок после старой программы (нет пары для сравнения идентичности)
+NEW_REPORTS = ['зно']
 
 
 # ================= F. конвертер «сырых» имён + .xls =================
@@ -487,13 +500,23 @@ def main():
         else:
             print('  [OK] %s: identical (%s)'
                   % (rk, os.path.basename(new_file)))
+    for rk in NEW_REPORTS:
+        res = pipeline.build_one_report(profile, rk, HERE, SRC_CURRENT,
+                                        SRC_YEARLY, MONTH, YEAR, NEW_OUT,
+                                        log=lambda *a: None)
+        if res.error or not res.report_path:
+            print('  [FAIL] %s: %s' % (rk, res.error))
+            ok_all = False
+        else:
+            print('  [OK] %s: generated (%s)'
+                  % (rk, os.path.basename(res.report_path)))
     if not ok_all:
         raise SystemExit('IDENTITY FAILED')
     if not OLD_PROGRAM_PRESENT:
         print('  (сравнение со старой программой пропущено — её нет рядом)')
 
     print('=== B. autoverification of clean reports ===')
-    for rk in OLD_MODULES:
+    for rk in list(OLD_MODULES) + NEW_REPORTS:
         rep_cfg = profile['отчёты'][rk]
         fname = rep_cfg['файл'].replace('{месяц}', str(MONTH)).replace(
             '{год}', str(YEAR))
@@ -509,6 +532,8 @@ def main():
 
     print('=== C. corruption caught (one per renderer type) ===')
     corruption_plans = [
+        ('зно', lambda ws: ws.cell(row=3, column=2).__setattr__(
+            'value', (ws.cell(row=3, column=2).value or 0) + 7)),
         ('дд', lambda ws: ws.cell(row=3, column=2).__setattr__(
             'value', (ws.cell(row=3, column=2).value or 0) + 7)),
         ('ол', lambda ws: ws.cell(row=4, column=2).__setattr__(
@@ -547,7 +572,7 @@ def main():
     edition = load_profile(os.path.join(HERE, 'profiles'), 'Ф7-2027-эксперимент')
     res_ed = pipeline.run_pipeline(
         edition, ['дд', 'горпол', 'область', 'визуальная', 'ол', 'онко',
-                  'заболеваемость'],
+                  'заболеваемость', 'зно'],
         HERE, SRC_SHIFT, SRC_SHIFT, MONTH, YEAR,
         os.path.join(TEST, 'edition_out'), log=lambda *a: None)
     print('  verdict: %s' % res_ed['verdict'])
